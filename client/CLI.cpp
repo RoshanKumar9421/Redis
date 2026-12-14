@@ -18,22 +18,22 @@
 static bool lineReady = false;
 static std::string latestInput = "";
 
-// readline callback: called when a full line is ready (or on Ctrl+D)
+
 static void handleLine(char* line) {
     if (!line) {
-        latestInput = "exit";  // treat Ctrl+D as exit
+        latestInput = "exit";  
         lineReady = true;
         return;
     }
     latestInput = std::string(line);
     if (!latestInput.empty()) {
-        add_history(latestInput.c_str());  // Up/Down navigation
+        add_history(latestInput.c_str()); 
     }
     free(line);
     lineReady = true;
 }
 
-// Trim whitespace from both ends
+
 static std::string trim(const std::string& s) {
     size_t start = s.find_first_not_of(" \t\n\r\f\v");
     if (start == std::string::npos) return "";
