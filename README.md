@@ -1,29 +1,212 @@
-What is Redis?
-For developers, who are building real-time data-driven applications, Redis is the preferred, fastest, and most feature-rich cache, data structure server, and document and vector query engine.
+# Redis
 
-Key use cases
-Redis excels in various applications, including:
+A lightweight Redis-compatible server and command-line client written in C++17.
 
-Caching: Supports multiple eviction policies, key expiration, and hash-field expiration.
-Distributed Session Store: Offers flexible session data modeling (string, JSON, hash).
-Data Structure Server: Provides low-level data structures (strings, lists, sets, hashes, sorted sets, JSON, etc.) with high-level semantics (counters, queues, leaderboards, rate limiters) and supports transactions & scripting.
-NoSQL Data Store: Key-value, document, and time series data storage.
-Search and Query Engine: Indexing for hash/JSON documents, supporting vector search, full-text search, geospatial queries, ranking, and aggregations via Redis Search.
-Event Store & Message Broker: Implements queues (lists), priority queues (sorted sets), event deduplication (sets), streams, and pub/sub with probabilistic stream processing capabilities.
-Vector Store for GenAI: Integrates with AI applications (e.g. LangGraph, mem0) for short-term memory, long-term memory, LLM response caching (semantic caching), and retrieval augmented generation (RAG).
-Real-Time Analytics: Powers personalization, recommendations, fraud detection, and risk assessment.
-Why choose Redis?
-Redis is a popular choice for developers worldwide due to its combination of speed, flexibility, and rich feature set. Here's why people choose Redis for:
+The project implements a TCP server, RESP command parsing, an interactive CLI,
+in-memory data stores, key expiration, and basic database persistence.
 
-Performance: Because Redis keeps data primarily in memory and uses efficient data structures, it achieves extremely low latency (often sub-millisecond) for both read and write operations. This makes it ideal for applications demanding real-time responsiveness.
-Flexibility: Redis isn't just a key-value store, it provides native support for a wide range of data structures and capabilities listed in What is Redis?
-Extensibility: Redis is not limited to the built-in data structures, it has a modules API that makes it possible to extend Redis functionality and rapidly implement new Redis commands
-Simplicity: Redis has a simple, text-based protocol and well-documented command set
-Ubiquity: Redis is battle tested in production workloads at a massive scale. There is a good chance you indirectly interact with Redis several times daily
-Versatility: Redis is the de facto standard for use cases such as:
-Caching: quickly access frequently used data without needing to query your primary database
-Session management: read and write user session data without hurting user experience or slowing down every API call
-Querying, sorting, and analytics: perform deduplication, full text search, and secondary indexing on in-memory data as fast as possible
-Messaging and interservice communication: job queues, message brokering, pub/sub, and streams for communicating between services
-Vector operations: Long-term and short-term LLM memory, RAG content retrieval, semantic caching, semantic routing, and vector similarity search
-In summary, Redis provides a powerful, fast, and flexible toolkit for solving a wide variety of data management challenges.
+## Features
+
+- TCP server with multiple concurrent clients
+- Redis Serialization Protocol (RESP) command encoding and responses
+- Interactive REPL and one-shot command execution
+- String, list, and hash data types
+- Key expiration
+- Key rename and deletion
+- Database dump and load support
+- IPv4 and IPv6 client hostname resolution
+- Readline-based command history in the CLI
+
+## Project Structure
+
+```text
+Redis/
+├── server/
+│   ├── include/          # Server and database headers
+│   ├── src/              # Server implementation
+│   ├── Makefile
+│   └── dump.my_rdb       # Persistent database file
+└── client/
+    ├── *.h / *.cpp       # Client, CLI, and RESP implementation
+    └── Makefile
+```
+
+## Requirements
+
+- Linux or another POSIX-compatible system
+- A C++17 compiler, such as `g++`
+- GNU Readline development libraries
+- `make`
+
+On Debian or Ubuntu, install the build dependencies with:
+
+```bash
+sudo apt update
+sudo apt install build-essential libreadline-dev
+```
+
+## Build
+
+Build the server:
+
+```bash
+cd server
+make
+```
+
+Build the client:
+
+```bash
+cd client
+make
+```
+
+The server binary is created at `server/my_redis_server`, and the CLI binary is
+created at `client/bin/my_redis_cli`.
+
+To clean generated build files:
+
+```bash
+make clean
+```
+
+## Run the Server
+
+From the `server` directory:
+
+```bash
+./my_redis_server
+```
+
+The server listens on port `6379` by default.
+
+To select a custom port:
+
+```bash
+./my_redis_server 6380
+```
+
+It automatically loads `dump.my_rdb` when present. The database is saved to
+`dump.my_rdb` every 300 seconds and again during a clean shutdown.
+
+Stop the server with `Ctrl+C`.
+
+## Run the CLI
+
+Start the interactive REPL:
+
+```bash
+cd client
+./bin/my_redis_cli
+```
+
+The default connection target is `127.0.0.1:6379`. Connect to a different host
+or port with:
+
+```bash
+./bin/my_redis_cli -h 127.0.0.1 -p 6380
+```
+
+Execute a single command and exit:
+
+```bash
+./bin/my_redis_cli PING
+./bin/my_redis_cli SET name "Alice"
+./bin/my_redis_cli GET name
+```
+
+Inside the REPL, use `help` for usage information and `quit` or `exit` to leave.
+
+## Supported Commands
+
+### General
+
+| Command | Syntax | Description |
+|---|---|---|
+| `PING` | `PING` | Returns `PONG` |
+| `ECHO` | `ECHO message` | Returns the supplied message |
+| `FLUSHALL` | `FLUSHALL` | Removes all keys and values |
+
+### Strings and Keys
+
+| Command | Syntax | Description |
+|---|---|---|
+| `SET` | `SET key value` | Stores a string value |
+| `GET` | `GET key` | Retrieves a string value |
+| `KEYS` | `KEYS` | Lists all keys |
+| `TYPE` | `TYPE key` | Reports `string`, `list`, `hash`, or `none` |
+| `DEL` / `UNLINK` | `DEL key` | Deletes a key |
+| `EXPIRE` | `EXPIRE key seconds` | Expires a key after a delay |
+| `RENAME` | `RENAME old-key new-key` | Renames a key |
+
+### Lists
+
+| Command | Syntax | Description |
+|---|---|---|
+| `LGET` | `LGET key` | Lists all elements |
+| `LLEN` | `LLEN key` | Returns the list length |
+| `LPUSH` | `LPUSH key value [value ...]` | Adds elements to the left |
+| `RPUSH` | `RPUSH key value [value ...]` | Adds elements to the right |
+| `LPOP` | `LPOP key` | Removes and returns the first element |
+| `RPOP` | `RPOP key` | Removes and returns the last element |
+| `LREM` | `LREM key count value` | Removes matching elements |
+| `LINDEX` | `LINDEX key index` | Returns an element by index |
+| `LSET` | `LSET key index value` | Updates an element by index |
+
+Negative list indexes are supported by `LINDEX` and `LSET`.
+
+### Hashes
+
+| Command | Syntax | Description |
+|---|---|---|
+| `HSET` | `HSET key field value` | Sets a hash field |
+| `HGET` | `HGET key field` | Gets a hash field |
+| `HEXISTS` | `HEXISTS key field` | Checks whether a field exists |
+| `HDEL` | `HDEL key field` | Deletes a hash field |
+| `HGETALL` | `HGETALL key` | Returns all field/value pairs |
+| `HKEYS` | `HKEYS key` | Returns all field names |
+| `HVALS` | `HVALS key` | Returns all values |
+| `HLEN` | `HLEN key` | Returns the number of fields |
+| `HMSET` | `HMSET key field value [field value ...]` | Sets multiple fields |
+
+## Example Session
+
+```text
+$ ./bin/my_redis_cli
+Connected to Redis at 127.0.0.1:6379
+127.0.0.1:6379> SET greeting "Hello World"
+OK
+127.0.0.1:6379> GET greeting
+Hello World
+127.0.0.1:6379> RPUSH tasks build test
+2
+127.0.0.1:6379> LGET tasks
+build
+test
+127.0.0.1:6379> HSET user:1 name Alice
+1
+127.0.0.1:6379> HGETALL user:1
+name
+Alice
+127.0.0.1:6379> quit
+Goodbye.
+```
+
+## Persistence Format
+
+The server stores data as text in `server/dump.my_rdb`:
+
+- `K` records represent string keys.
+- `L` records represent lists.
+- `H` records represent hash maps.
+
+The format is intended for this implementation and does not currently preserve
+key expiration timestamps. Persistence also uses whitespace-delimited text, so
+keys and values containing spaces are not preserved reliably by the dump/load
+implementation.
+
+## Limitations
+
+This project is an educational Redis implementation, not a drop-in replacement
+for Redis. It does not implement all Redis commands or Redis persistence formats,
+transactions, replication, clustering, authentication, or pub/sub.
